@@ -156,7 +156,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v12 · Nov 10</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v13 · Dec 3</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
@@ -813,10 +813,10 @@ function sameSuitTail(col) {
 }
 // Where a tapped stack goes: a spot that completes a K-to-A run first, then the same-suit spot that
 // builds the longest same-suit stretch, then any matching card, then an empty column. Ties go to the
-// nearest column.
+// leftmost column.
 function bestDest(c, k) {
   const lead = C[S.cols[c][k]], moving = S.cols[c].length - k;
-  let best = -1, bestP = 0, bestDist = 99;
+  let best = -1, bestP = 0;
   for (let d = 0; d < 10; d++) {
     if (d === c) continue;
     const col = S.cols[d]; let p = 0;
@@ -830,8 +830,7 @@ function bestDest(c, k) {
         } else p = 10;
       }
     }
-    const dist = Math.abs(d - c);
-    if (p > bestP || (p === bestP && p > 0 && dist < bestDist)) { best = d; bestP = p; bestDist = dist; }
+    if (p > bestP) { best = d; bestP = p; }   // columns are checked left to right, so ties keep the leftmost
   }
   return best;
 }
