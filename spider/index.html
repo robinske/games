@@ -148,7 +148,9 @@ button.solve:hover { background: #eef5ec; }
   .overlay { bottom: auto; height: 100vh; min-height: 100%; }
 }
 :root.short-viewport { padding-bottom: 0 !important; }
-:root.dimmed, :root.dimmed body { background: #22441d; }
+/* only the strip iOS leaves below the page takes the dimmed colour: the page itself keeps the felt and
+   is dimmed once by the pop-up's backdrop */
+:root.dimmed { background: #22441d linear-gradient(var(--felt), var(--felt)) no-repeat; }
 :root.short-viewport nav.controls { padding-bottom: 8px; }
 </style>
 
@@ -157,7 +159,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v14 · Dec 17</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v15 · Dec 17</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
@@ -1262,15 +1264,10 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#autosolve-demo' && !DEMO) { DEMO = true; runDemo(); }
 });
 
-// While a pop-up is open, paint the page background (and the browser theme colour) in the dimmed felt
-// colour. iOS fills the strip below the reported viewport with the page background, which the
-// pop-up's backdrop can't cover.
-const DIM_BG = '#22441d';
-const themeMeta = document.querySelector('meta[name="theme-color"]');
+// While a pop-up is open, the strip iOS leaves below the reported viewport (painted from the page's
+// background, out of the backdrop's reach) takes the dimmed felt colour so the shadow runs to the bottom.
 function syncDim() {
-  const on = ['sheet', 'stuck', 'win'].some(id => !$(id).hidden);
-  document.documentElement.classList.toggle('dimmed', on);
-  if (themeMeta) themeMeta.content = on ? DIM_BG : FELT;
+  document.documentElement.classList.toggle('dimmed', ['sheet', 'stuck', 'win'].some(id => !$(id).hidden));
 }
 new MutationObserver(syncDim).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
