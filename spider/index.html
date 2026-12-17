@@ -52,7 +52,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-#app { height: 100%; display: flex; flex-direction: column; }
+#app { height: 100%; display: flex; flex-direction: column; background: var(--felt); }
 .gutter {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -148,9 +148,11 @@ button.solve:hover { background: #eef5ec; }
   .overlay { bottom: auto; height: 100vh; min-height: 100%; }
 }
 :root.short-viewport { padding-bottom: 0 !important; }
-/* only the strip iOS leaves below the page takes the dimmed colour: the page itself keeps the felt and
-   is dimmed once by the pop-up's backdrop */
-:root.dimmed { background: #22441d linear-gradient(var(--felt), var(--felt)) no-repeat; }
+/* While a pop-up is open the game area keeps its own felt (dimmed once by the backdrop), and everything
+   outside it takes the dimmed colour: the top half stays felt for the status-bar band, which the backdrop
+   does cover, and the bottom half covers the strip iOS leaves below the page, which it doesn't. */
+:root.dimmed { background: #22441d linear-gradient(to bottom, var(--felt) 50%, #22441d 50%) no-repeat; }
+:root.dimmed body { background: transparent; }
 :root.short-viewport nav.controls { padding-bottom: 8px; }
 </style>
 
@@ -159,7 +161,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v15 · Dec 17</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v16 · Dec 17</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
