@@ -148,6 +148,7 @@ button.solve:hover { background: #eef5ec; }
   .overlay { bottom: auto; height: 100vh; min-height: 100%; }
 }
 :root.short-viewport { padding-bottom: 0 !important; }
+:root.dimmed, :root.dimmed body { background: #22441d; }
 :root.short-viewport nav.controls { padding-bottom: 8px; }
 </style>
 
@@ -156,7 +157,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v13 · Dec 3</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v14 · Dec 17</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
@@ -1260,6 +1261,18 @@ function leaveDemo() {
 window.addEventListener('hashchange', () => {
   if (location.hash === '#autosolve-demo' && !DEMO) { DEMO = true; runDemo(); }
 });
+
+// While a pop-up is open, paint the page background (and the browser theme colour) in the dimmed felt
+// colour. iOS fills the strip below the reported viewport with the page background, which the
+// pop-up's backdrop can't cover.
+const DIM_BG = '#22441d';
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function syncDim() {
+  const on = ['sheet', 'stuck', 'win'].some(id => !$(id).hidden);
+  document.documentElement.classList.toggle('dimmed', on);
+  if (themeMeta) themeMeta.content = on ? DIM_BG : FELT;
+}
+new MutationObserver(syncDim).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
 function checkViewport() {
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
