@@ -41,8 +41,10 @@ body{margin:0;font-size:14px}
   color-scheme: light;
 }
 html, body { height: 100%; }
+/* The page background is the felt. It also fills anything outside the page, like the strip iOS 26 leaves
+   below a Home Screen app. */
+html { background: var(--felt); transition: background-color 0.2s; }
 body {
-  background: var(--felt);
   color: var(--white);
   font-family: var(--ui);
   overflow: hidden;
@@ -52,7 +54,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-#app { height: 100%; display: flex; flex-direction: column; background: var(--felt); }
+#app { height: 100%; display: flex; flex-direction: column; background: var(--felt); transition: filter 0.2s; }
 .gutter {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -116,7 +118,6 @@ button.solve:hover { background: #eef5ec; }
 .overlay {
   position: fixed; inset: 0; z-index: 20;
   display: grid; place-items: center;
-  background: rgba(0, 0, 0, 0.45);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -138,21 +139,18 @@ button.solve:hover { background: #eef5ec; }
 .overlay[hidden] { display: none; }
 #winStats { font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) { button { font-size: 13.5px; } .stat.main .val { font-size: 26px; } }
-@media (prefers-reduced-motion: reduce) { #toast, button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #toast, button, html, #app { transition: none; } }
 /* Home Screen app on iOS 26: the system blurs a band just below the status bar, so the header sits lower.
    When iOS already keeps a strip free at the bottom (viewport shorter than the screen), skip the
    home-indicator padding so the buttons don't float high above it. */
 @media (display-mode: standalone) {
   header.top { padding-top: 30px; }
-  /* dim the whole screen behind panels, including the strip iOS leaves below the reported viewport */
-  .overlay { bottom: auto; height: 100vh; min-height: 100%; }
 }
 :root.short-viewport { padding-bottom: 0 !important; }
-/* While a pop-up is open the game area keeps its own felt (dimmed once by the backdrop), and everything
-   outside it takes the dimmed colour: the top half stays felt for the status-bar band, which the backdrop
-   does cover, and the bottom half covers the strip iOS leaves below the page, which it doesn't. */
-:root.dimmed { background: #22441d linear-gradient(to bottom, var(--felt) var(--dim-cut, 100%), #22441d var(--dim-cut, 100%)) no-repeat; }
-:root.dimmed body { background: transparent; }
+/* Pop-ups dim the whole screen as one: the page background turns a darker felt, and the game is darkened
+   by the same amount. There is no separate backdrop layer, so no part of the screen is missed or dimmed twice. */
+:root.dimmed { background-color: #22441d; }
+:root.dimmed #app { filter: brightness(0.55); }
 :root.short-viewport nav.controls { padding-bottom: 8px; }
 </style>
 
@@ -161,7 +159,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v17 · Dec 18</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v18 · Dec 18</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
@@ -1266,19 +1264,10 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#autosolve-demo' && !DEMO) { DEMO = true; runDemo(); }
 });
 
-// While a pop-up is open, the strip iOS leaves below the reported viewport (painted from the page's
-// background, out of the backdrop's reach) takes the dimmed felt colour so the shadow runs to the bottom.
-// The dimmed colour starts exactly where the backdrop ends, so nothing is darkened twice.
+// Dim the screen while any pop-up is open.
 function syncDim() {
-  const open = ['sheet', 'stuck', 'win'].map($).filter(el => !el.hidden);
-  const root = document.documentElement;
-  root.classList.toggle('dimmed', open.length > 0);
-  if (open.length) {
-    const cut = Math.max(...open.map(el => el.getBoundingClientRect().bottom)) - root.getBoundingClientRect().top;
-    root.style.setProperty('--dim-cut', Math.round(cut) + 'px');
-  }
+  document.documentElement.classList.toggle('dimmed', ['sheet', 'stuck', 'win'].some(id => !$(id).hidden));
 }
-window.addEventListener('resize', syncDim);
 new MutationObserver(syncDim).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
 function checkViewport() {
