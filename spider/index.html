@@ -151,7 +151,7 @@ button.solve:hover { background: #eef5ec; }
 /* While a pop-up is open the game area keeps its own felt (dimmed once by the backdrop), and everything
    outside it takes the dimmed colour: the top half stays felt for the status-bar band, which the backdrop
    does cover, and the bottom half covers the strip iOS leaves below the page, which it doesn't. */
-:root.dimmed { background: #22441d linear-gradient(to bottom, var(--felt) 50%, #22441d 50%) no-repeat; }
+:root.dimmed { background: #22441d linear-gradient(to bottom, var(--felt) var(--dim-cut, 100%), #22441d var(--dim-cut, 100%)) no-repeat; }
 :root.dimmed body { background: transparent; }
 :root.short-viewport nav.controls { padding-bottom: 8px; }
 </style>
@@ -161,7 +161,7 @@ button.solve:hover { background: #eef5ec; }
 <div id="app">
   <header class="top gutter">
     <div class="stat"><span class="lab">Moves</span><span id="moves" class="val">0</span></div>
-    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v16 · Dec 17</span></div>
+    <div class="stat main"><span id="score" class="val">500</span><span class="ver" title="Game version">v17 · Dec 18</span></div>
     <div class="stat"><span class="lab">Runs</span><span id="runs" class="val">0/8</span></div>
   </header>
   <main id="stage">
@@ -1268,9 +1268,17 @@ window.addEventListener('hashchange', () => {
 
 // While a pop-up is open, the strip iOS leaves below the reported viewport (painted from the page's
 // background, out of the backdrop's reach) takes the dimmed felt colour so the shadow runs to the bottom.
+// The dimmed colour starts exactly where the backdrop ends, so nothing is darkened twice.
 function syncDim() {
-  document.documentElement.classList.toggle('dimmed', ['sheet', 'stuck', 'win'].some(id => !$(id).hidden));
+  const open = ['sheet', 'stuck', 'win'].map($).filter(el => !el.hidden);
+  const root = document.documentElement;
+  root.classList.toggle('dimmed', open.length > 0);
+  if (open.length) {
+    const cut = Math.max(...open.map(el => el.getBoundingClientRect().bottom)) - root.getBoundingClientRect().top;
+    root.style.setProperty('--dim-cut', Math.round(cut) + 'px');
+  }
 }
+window.addEventListener('resize', syncDim);
 new MutationObserver(syncDim).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
 function checkViewport() {
